@@ -1,0 +1,88 @@
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="窗口置顶" Width="474" Height="656" MinWidth="360" MinHeight="390"
+ WindowStartupLocation="CenterScreen" FontFamily="Microsoft YaHei UI" FontSize="13" Background="#F5F7FA" Foreground="#162638"
+ UseLayoutRounding="True" TextOptions.TextFormattingMode="Display" Language="zh-CN">
+ <Window.Resources>
+  <SolidColorBrush x:Key="Blue" Color="#0868BE"/>
+  <SolidColorBrush x:Key="Muted" Color="#586979"/>
+  <Style TargetType="Button">
+   <Setter Property="Cursor" Value="Hand"/><Setter Property="Background" Value="Transparent"/>
+   <Setter Property="Foreground" Value="#385775"/><Setter Property="BorderThickness" Value="1"/>
+   <Setter Property="BorderBrush" Value="Transparent"/><Setter Property="Padding" Value="8,4"/>
+   <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
+    <Border x:Name="b" CornerRadius="5" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" Padding="{TemplateBinding Padding}">
+     <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="Center"/>
+    </Border>
+    <ControlTemplate.Triggers>
+     <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="Background" Value="#DEEEFF"/><Setter Property="Foreground" Value="#0257AA"/></Trigger>
+     <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="b" Property="BorderBrush" Value="#0868BE"/></Trigger>
+     <Trigger Property="IsPressed" Value="True"><Setter TargetName="b" Property="Background" Value="#C6E0FF"/></Trigger>
+    </ControlTemplate.Triggers>
+   </ControlTemplate></Setter.Value></Setter>
+  </Style>
+  <Style TargetType="CheckBox"><Setter Property="VerticalContentAlignment" Value="Center"/><Setter Property="Cursor" Value="Hand"/></Style>
+  <Style x:Key="Group" TargetType="Border"><Setter Property="Background" Value="White"/><Setter Property="BorderBrush" Value="#DAE2EB"/><Setter Property="BorderThickness" Value="1"/><Setter Property="CornerRadius" Value="9"/><Setter Property="Padding" Value="4"/></Style>
+  <Style x:Key="Glyph" TargetType="TextBlock">
+   <Setter Property="FontFamily" Value="Segoe Fluent Icons, Segoe MDL2 Assets"/><Setter Property="FontSize" Value="16"/><Setter Property="VerticalAlignment" Value="Center"/>
+  </Style>
+  <Style x:Key="Header" TargetType="TextBlock"><Setter Property="FontSize" Value="14"/><Setter Property="FontWeight" Value="DemiBold"/><Setter Property="VerticalAlignment" Value="Center"/><Setter Property="Margin" Value="8,0"/></Style>
+  <Style x:Key="Count" TargetType="TextBlock"><Setter Property="FontFamily" Value="Segoe UI"/><Setter Property="FontSize" Value="14"/><Setter Property="Foreground" Value="{StaticResource Muted}"/><Setter Property="VerticalAlignment" Value="Center"/></Style>
+ </Window.Resources>
+ <Grid>
+  <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+  <Grid Margin="20,16,20,8">
+   <StackPanel>
+    <TextBlock Text="窗口排序" FontSize="22" FontWeight="Bold"/>
+    <TextBlock Text="拖动窗口调整层级，越靠上越靠前" Foreground="{StaticResource Muted}" Margin="0,4,0,0"/>
+   </StackPanel>
+   <Button x:Name="Refresh" VerticalAlignment="Top" HorizontalAlignment="Right" ToolTip="刷新窗口列表 (F5)" AutomationProperties.Name="刷新窗口列表" Width="34" Height="32" Background="White" BorderBrush="#D6DFE8">
+    <TextBlock Style="{StaticResource Glyph}" Text="&#xE72C;"/>
+   </Button>
+  </Grid>
+  <Grid Grid.Row="1" ClipToBounds="True" x:Name="Board">
+   <ScrollViewer x:Name="View" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False" PanningMode="VerticalOnly">
+    <StackPanel Margin="16,0,16,16">
+     <StackPanel x:Name="TopGroup" Background="Transparent">
+      <StackPanel Orientation="Horizontal" Height="40" Margin="4,0" TextElement.Foreground="{StaticResource Blue}">
+       <TextBlock Style="{StaticResource Glyph}" Text="&#xE718;"/>
+       <TextBlock Style="{StaticResource Header}" Text="已置顶"/>
+       <TextBlock x:Name="TopCount" Style="{StaticResource Count}"/>
+      </StackPanel>
+      <Grid>
+       <Border x:Name="TopFrame" Style="{StaticResource Group}"><StackPanel x:Name="Pinned"/></Border>
+       <Grid x:Name="TopEmpty" Height="74" Background="#EDF6FF">
+        <Rectangle RadiusX="8" RadiusY="8" Stroke="#80B4E6" StrokeThickness="1.3" StrokeDashArray="4,3"/>
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center" TextElement.Foreground="{StaticResource Blue}">
+         <TextBlock Style="{StaticResource Glyph}" Text="&#xE74A;" Margin="0,0,8,0"/><TextBlock Text="拖到这里置顶"/>
+        </StackPanel>
+       </Grid>
+      </Grid>
+     </StackPanel>
+     <StackPanel x:Name="NormalGroup" Background="Transparent" Margin="0,8,0,0">
+      <StackPanel Orientation="Horizontal" Height="40" Margin="4,0">
+       <TextBlock Style="{StaticResource Glyph}" Text="&#xE737;"/>
+       <TextBlock Style="{StaticResource Header}" Text="普通窗口"/>
+       <TextBlock x:Name="NormalCount" Style="{StaticResource Count}"/>
+      </StackPanel>
+      <Grid>
+       <Border x:Name="NormalFrame" Style="{StaticResource Group}"><StackPanel x:Name="Normal"/></Border>
+       <TextBlock x:Name="NormalEmpty" Height="62" Text="拖到这里取消置顶" Foreground="{StaticResource Muted}" HorizontalAlignment="Center" Padding="0,20,0,0"/>
+      </Grid>
+     </StackPanel>
+    </StackPanel>
+   </ScrollViewer>
+   <Canvas x:Name="Overlay" IsHitTestVisible="False" Visibility="Collapsed">
+    <Border x:Name="Marker" Height="3" CornerRadius="1" Background="#0078D4"/>
+    <Border x:Name="Badge" Background="#0D549A" CornerRadius="5" Padding="10,6">
+     <TextBlock x:Name="DropText" Foreground="White" FontWeight="Medium"/>
+    </Border>
+   </Canvas>
+  </Grid>
+  <Border Grid.Row="2" Background="White" BorderThickness="0,1,0,0" BorderBrush="#DFE5EC" Padding="18,12">
+   <DockPanel>
+    <CheckBox x:Name="Lock" Content="固定置顶顺序" VerticalAlignment="Center" ToolTip="切换窗口时，保留本工具置顶的窗口之间的顺序"/>
+    <TextBlock x:Name="Status" Foreground="{StaticResource Muted}" FontSize="12" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="10,0,0,0" TextAlignment="Right"/>
+   </DockPanel>
+  </Border>
+ </Grid>
+</Window>
