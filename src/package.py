@@ -39,8 +39,15 @@ check(msi.MsiDatabaseImportW(db,str(root),"cp.idt"),'codepage')
 tab('Property','Property Value','s72 l0','Property',[
 ('ProductName','窗口置顶'),('ProductCode',product),('ProductVersion','@VERSION@'),('UpgradeCode',guid('upgrade')),
 ('Manufacturer','WindowPinMenu'),('ProductLanguage',2052),('INSTALLLEVEL',1),('LIMITUI',1),('ARPNOMODIFY',1),
+('SecureCustomProperties','OLDERPRODUCTS;NEWERPRODUCTS'),
 ('ARPCOMMENTS','在标题栏菜单或窗口管理面板中置顶和排列窗口。'),('ARPPRODUCTICON','PinIcon.ico')])
-tab('LaunchCondition','Condition Description','s255 l255','Condition',[('Installed OR (VersionNT64 AND WindowsBuild >= 9600)','请在 64 位 Windows 10 或 Windows 11 上安装。')])
+tab('Upgrade','UpgradeCode VersionMin VersionMax Language Attributes Remove ActionProperty',
+    's38 S20 S20 S255 i4 S255 s72','UpgradeCode VersionMin VersionMax Language Attributes',[
+    (guid('upgrade'),'','@VERSION@','',0,'','OLDERPRODUCTS'),
+    (guid('upgrade'),'@VERSION@','','',2,'','NEWERPRODUCTS')])
+tab('LaunchCondition','Condition Description','s255 l255','Condition',[
+    ('Installed OR (VersionNT64 AND WindowsBuild >= 9600)','请在 64 位 Windows 10 或 Windows 11 上安装。'),
+    ('Installed OR NOT NEWERPRODUCTS','已安装更新版本，请使用对应版本的安装包修复。')])
 tab('Directory','Directory Directory_Parent DefaultDir','s72 S72 l255','Directory',[
 ('TARGETDIR','','SourceDir'),('LocalAppDataFolder','TARGETDIR','.'),('ProgramsDir','LocalAppDataFolder','Programs'),
 ('INSTALLDIR','ProgramsDir','WINPIN2|WindowPinMenu-2'),('DesktopFolder','TARGETDIR','.'),('StartupFolder','TARGETDIR','.')])
@@ -53,16 +60,48 @@ tab('FeatureComponents','Feature_ Component_','s38 s72','Feature_ Component_', [
 tab('File','File Component_ FileName FileSize Version Language Attributes Sequence','s72 s72 l255 i4 S72 S20 I2 i2','File',[
 ('HostFile','Host','PINHOST.EXE|WindowPinMenu.exe',Path(files[0]).stat().st_size,'@VERSION@.0','2052',512,1),
 ('UiFile','UI','PINPANEL.EXE|WindowLayers.exe',Path(files[1]).stat().st_size,'@VERSION@.0','',512,2)])
+reg_key = r'Software\WindowPinMenu\2.0'
+link_name = '窗口置顶 2.0'
 tab('Registry','Registry Root Key Name Value Component_','s72 i2 l255 L255 L0 s72','Registry',[
-('UserReg',1,r'Software\WindowPinMenu\2.0','InstallLocation','[INSTALLDIR]','Links')])
+('UserReg',1,reg_key,'InstallLocation','[INSTALLDIR]','Links')])
 tab('Media','DiskId LastSequence DiskPrompt Cabinet VolumeLabel Source','i2 i4 L64 S255 S32 S72','DiskId',[(1,2,'','#payload.cab','','')])
 tab('Shortcut','Shortcut Directory_ Name Component_ Target Arguments Description Hotkey Icon_ IconIndex ShowCmd WkDir',
 's72 s72 l128 s72 s72 S255 L255 I2 S72 I2 I2 S72','Shortcut',[
-('DesktopLink','DesktopFolder','WINPIN2|窗口置顶 @DISPLAY@','Links','[#UiFile]','','打开窗口管理面板','','PinIcon.ico',0,1,'INSTALLDIR')])
+('DesktopLink','DesktopFolder','WINPIN2|'+link_name,'Links','[#UiFile]','','打开窗口管理面板','','PinIcon.ico',0,1,'INSTALLDIR')])
 tab('RemoveFile','FileKey Component_ FileName DirProperty InstallMode','s72 s72 L255 s72 i2','FileKey',[
-('StartupLink','Links','WPINLOG.LNK|窗口置顶 @DISPLAY@ - WindowPinMenu.lnk','StartupFolder',2),
+('StartupLink','Links','WPINLOG.LNK|'+link_name+' - WindowPinMenu.lnk','StartupFolder',2),
 ('RemoveDir','Host','','INSTALLDIR',2)])
-seq='''LaunchConditions 100
+# A plain second /i has no feature selection. Request repair before costing,
+# leaving explicit maintenance, upgrades and uninstalls alone.
+tab('CustomAction','Action Type Source Target','s72 i2 S72 L255','Action',[
+    ('RepairMode',51,'REINSTALLMODE','pus'),
+    ('RepairInstalled',51,'REINSTALL','ALL')])
+tab('AppSearch','Property Signature_','s72 s72','Property Signature_',[
+    ('RegisteredLocation','LocationValue'),
+    ('DesktopLinkFound','PanelShortcut')])
+tab('RegLocator','Signature_ Root Key Name Type','s72 i2 s255 S255 I2','Signature_',[
+    ('LocationValue',1,reg_key,'InstallLocation',18)])
+tab('Signature','Signature FileName MinVersion MaxVersion MinSize MaxSize MinDate MaxDate Languages',
+    's72 s255 S20 S20 I4 I4 I4 I4 S255','Signature',[
+    ('PanelShortcut',link_name+'.lnk','','',1,'','','','')])
+tab('DrLocator','Signature_ Parent Path Depth','s72 S72 L255 I2','Signature_',[
+    ('PanelShortcut','','[DesktopFolder]',0)])
+repeat_install = ('Installed AND ACTION="INSTALL" AND NOT (REMOVE OR REINSTALL OR ADDLOCAL '
+                  'OR ADDSOURCE OR ADDDEFAULT OR ADVERTISE OR UPGRADINGPRODUCTCODE OR PATCH)')
+conditions = {
+    'AppSearch': repeat_install,
+    'RepairMode': repeat_install + ' AND NOT REINSTALLMODE',
+    'RepairInstalled': repeat_install,
+    'WriteRegistryValues': 'NOT (RegisteredLocation ~= INSTALLDIR)',
+    'CreateShortcuts': 'NOT DesktopLinkFound',
+    'RemoveShortcuts': 'NOT DesktopLinkFound OR REMOVE',
+    'RemoveExistingProducts': 'OLDERPRODUCTS AND NOT Installed',
+}
+seq='''FindRelatedProducts 25
+LaunchConditions 100
+AppSearch 400
+RepairMode 690
+RepairInstalled 700
 CostInitialize 800
 FileCost 900
 CostFinalize 1000
@@ -82,8 +121,10 @@ RegisterUser 6000
 RegisterProduct 6100
 PublishFeatures 6300
 PublishProduct 6400
+InstallExecute 6500
+RemoveExistingProducts 6550
 InstallFinalize 6600'''
-tab("InstallExecuteSequence","Action Condition Sequence","s72 S255 I2","Action",[(a,'',i) for a,i in (x.split() for x in seq.splitlines())])
+tab("InstallExecuteSequence","Action Condition Sequence","s72 S255 I2","Action",[(a,conditions.get(a,''),i) for a,i in (x.split() for x in seq.splitlines())])
 tab("AdminExecuteSequence","Action Condition Sequence","s72 S255 I2","Action",[(a,'',i) for a,i in [('CostInitialize',800),('FileCost',900),('CostFinalize',1000),('InstallValidate',1400),('InstallInitialize',1500),('InstallAdminPackage',3900),('InstallFiles',4000),('InstallFinalize',6600)]])
 def query(sql,rec=0):
     v=out(msi.MsiDatabaseOpenViewW,db,sql)

@@ -1,5 +1,11 @@
 # 更新日志
 
+## [2.0.1](https://github.com/qishui-sir/WindowPinMenu/releases/tag/v2.0.1)
+
+- 再次双击同版本 MSI 可补回误删的桌面快捷方式、安装路径配置和程序文件。
+- 保留桌面已有的同名快捷方式，跳过已正确设置的安装路径。
+- 支持从 v2.0.0 直接升级，保留登录自启设置和原来的快捷方式名称。
+
 ## [2.0.0](https://github.com/qishui-sir/WindowPinMenu/releases/tag/v2.0.0)
 
 - 新增管理面板，可在「已置顶」和「普通窗口」之间拖动窗口。

@@ -14,7 +14,8 @@
 namespace {
 constexpr wchar_t cls[] = L"WindowPinMenuHost.3CA3E7AF";
 constexpr wchar_t appName[] = L"窗口置顶";
-constexpr wchar_t linkName[] = L"窗口置顶 @DISPLAY@ - WindowPinMenu.lnk";
+// Keep the 2.0 startup link across patch upgrades (also used by MSI RemoveFile).
+constexpr wchar_t linkName[] = L"窗口置顶 2.0 - WindowPinMenu.lnk";
 constexpr UINT command = 0xBA90; // User-defined WM_SYSCOMMAND, low four bits clear
 constexpr ULONG_PTR mark = 0x57504D31;
 constexpr UINT trayMessage = WM_APP + 1;
