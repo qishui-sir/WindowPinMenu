@@ -1,18 +1,16 @@
-# 窗口置顶 · WindowPinMenu
+# WindowPinMenu · 窗口置顶
 
-在 Windows 上右键单击标题栏，选择 **置顶**，就能让小窗口在切换应用后仍然可见。多个窗口重叠时，还可以拖动排序，决定哪个窗口显示在最前面。
+[简体中文](#快速开始) · [English guide](README.en.md) · [MIT](LICENSE)
+
+**把常用窗口留在最前面，多个窗口重叠时也能自己排顺序。** 右键单击 Windows 标题栏即可置顶。在管理面板中拖动窗口、锁定顺序，就能一边翻阅 PDF，一边让 MATLAB 图窗保持在它上方。
+
+**Pin windows and choose which one stays in front.** WindowPinMenu adds an Always on Top option to the Windows title bar menu. Drag pinned windows into order and lock that order to keep a chart above a PDF, even while you scroll through the document.
 
 **版本 2.0.1** · Windows 10 / 11（x64） · 中文界面
 
-[下载 Windows x64 安装包](https://github.com/qishui-sir/WindowPinMenu/releases/download/v2.0.1/WindowPinMenu-2.0.1-x64.msi) · [最新版本](https://github.com/qishui-sir/WindowPinMenu/releases/latest) · [更新日志](CHANGELOG.md) · [参与开发](CONTRIBUTING.md)
+[下载 / Download Windows x64 MSI](https://github.com/qishui-sir/WindowPinMenu/releases/download/v2.0.1/WindowPinMenu-2.0.1-x64.msi) · [Releases](https://github.com/qishui-sir/WindowPinMenu/releases/latest) · [更新日志](CHANGELOG.md) · [参与开发](CONTRIBUTING.md)
 
-![演示：置顶窗口并调整顺序](docs/images/window-pin-menu-demo.gif)
-
-## English overview
-
-WindowPinMenu keeps Windows windows on top. Pin from the title-bar menu or with Ctrl + Win + T, and drag to reorder pinned windows in the management panel.
-
-Windows 10/11 (x64); Chinese interface. Download the MSI from the latest release: https://github.com/qishui-sir/WindowPinMenu/releases/latest. Install it, then open the management panel from the desktop shortcut. The current installer is unsigned; verify its source if Windows shows an unknown publisher warning.
+![置顶窗口并调整顺序 / Pin and reorder windows](docs/images/window-pin-menu-demo.gif)
 
 ## 操作界面
 
