@@ -6,6 +6,16 @@
 
 [下载 Windows x64 安装包](https://github.com/qishui-sir/WindowPinMenu/releases/download/v2.0.1/WindowPinMenu-2.0.1-x64.msi) · [最新版本](https://github.com/qishui-sir/WindowPinMenu/releases/latest) · [更新日志](CHANGELOG.md) · [参与开发](CONTRIBUTING.md)
 
+## 操作界面
+
+想让 MATLAB 图窗始终显示在 PDF 上方？先把 PDF 阅读器置顶，再把 MATLAB 图窗从「普通窗口」拖到「已置顶」列表的第一位。看到蓝线后松开鼠标，勾选「固定置顶顺序」。
+
+| ① 拖动图窗到 PDF 上方 | ② 固定置顶顺序 |
+| :---: | :---: |
+| ![拖动 MATLAB 图窗时，蓝线标出 PDF 上方的插入位置](docs/images/drag-to-pin.png) | ![勾选固定置顶顺序后，MATLAB 位于第 1 层，PDF 位于第 2 层](docs/images/pin-order.png) |
+
+图中使用示例窗口。点击图片可查看大图。
+
 ## 快速开始
 
 1. 从上方链接下载 MSI 安装包，或在 Releases 页面的 Assets 中选择以 .msi 结尾的文件。
@@ -32,11 +42,7 @@
 
 在「已置顶」里按住窗口名称或左侧的六个点，上下拖动。蓝线表示松开鼠标后的插入位置。**第 1 层在最前面。**
 
-例如，写报告时想让 MATLAB 图窗始终显示在参考文献上方，可以这样设置。
-
-1. 把 MATLAB 图窗和 PDF 阅读器都拖到「已置顶」。
-2. 将 MATLAB 图窗排在第 1 层，PDF 阅读器排在第 2 层。
-3. 勾选左下角的 **固定置顶顺序**。此时即使点击 PDF 阅读器，两个窗口重叠的部分仍会优先显示 MATLAB 图窗。
+如果想让两个窗口交换层级，把下方的条目拖到上方即可。勾选左下角的 **固定置顶顺序** 后，即使点击下层窗口，上层窗口也会保持在前面。
 
 固定顺序只影响通过本工具置顶的窗口。普通窗口仍可随点击切换前后顺序。关闭面板后，置顶和排序继续生效。退出后台程序会取消本工具设置的置顶，重新打开的应用窗口需要重新设置。
 
