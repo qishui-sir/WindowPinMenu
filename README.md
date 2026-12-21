@@ -6,6 +6,8 @@
 
 [下载 Windows x64 安装包](https://github.com/qishui-sir/WindowPinMenu/releases/download/v2.0.1/WindowPinMenu-2.0.1-x64.msi) · [最新版本](https://github.com/qishui-sir/WindowPinMenu/releases/latest) · [更新日志](CHANGELOG.md) · [参与开发](CONTRIBUTING.md)
 
+![演示：置顶窗口并调整顺序](docs/images/window-pin-menu-demo.gif)
+
 ## English overview
 
 WindowPinMenu keeps Windows windows on top. Pin from the title-bar menu or with Ctrl + Win + T, and drag to reorder pinned windows in the management panel.
