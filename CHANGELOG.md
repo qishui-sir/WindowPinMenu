@@ -1,5 +1,10 @@
 # 更新日志
 
+## 2.1.0
+
+- 管理面板和托盘菜单新增「设置」，可随时切换简体中文和英文。界面、标题栏置顶菜单、帮助和通知同步更新，选择会保存在当前 Windows 用户下。
+- Choose Simplified Chinese or English from Settings in the panel or system tray. WindowPinMenu remembers your choice without changing the pin order.
+
 ## [2.0.1](https://github.com/qishui-sir/WindowPinMenu/releases/tag/v2.0.1)
 
 - 再次双击同版本 MSI 可补回误删的桌面快捷方式、安装路径配置和程序文件。

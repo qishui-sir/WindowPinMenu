@@ -13,14 +13,25 @@
 // A per-user title bar menu extension. No DLLs are loaded into other processes.
 namespace {
 constexpr wchar_t cls[] = L"WindowPinMenuHost.3CA3E7AF";
-constexpr wchar_t appName[] = L"窗口置顶";
+constexpr wchar_t preferences[] = L"Software\\WindowPinMenu\\Preferences";
+bool english = false;
+PCWSTR tr(PCWSTR zh, PCWSTR en) { return english ? en : zh; }
+PCWSTR appName() { return tr(L"窗口置顶", L"WindowPinMenu"); }
+void loadLanguage() {
+    wchar_t value[16] = {};
+    DWORD bytes = sizeof(value);
+    if (RegGetValueW(HKEY_CURRENT_USER, preferences, L"Language", RRF_RT_REG_SZ, nullptr, value, &bytes) == ERROR_SUCCESS)
+        english = !wcscmp(value, L"en");
+    else
+        english = PRIMARYLANGID(GetUserDefaultUILanguage()) != LANG_CHINESE;
+}
 // Keep the 2.0 startup link across patch upgrades (also used by MSI RemoveFile).
 constexpr wchar_t linkName[] = L"窗口置顶 2.0 - WindowPinMenu.lnk";
 constexpr UINT command = 0xBA90; // User-defined WM_SYSCOMMAND, low four bits clear
 constexpr ULONG_PTR mark = 0x57504D31;
 constexpr UINT trayMessage = WM_APP + 1;
 constexpr UINT openPanel = WM_APP + 2, changePin = WM_APP + 3, lockOrder = WM_APP + 4;
-constexpr UINT orderChanged = WM_APP + 5, panelVersion = WM_APP + 6;
+constexpr UINT orderChanged = WM_APP + 5, panelVersion = WM_APP + 6, language = WM_APP + 7;
 constexpr UINT saveTimer = 82, enforceTimer = 83;
 constexpr wchar_t panelProp[] = L"WindowPinMenu.Panel.3CA3E7AF";
 bool locked = false, resaving = false;
@@ -77,7 +88,7 @@ void notify(PCWSTR text) {
     data.uID = trayId;
     data.uFlags = NIF_INFO;
     data.dwInfoFlags = NIIF_INFO | NIIF_NOSOUND;
-    StringCchCopy(data.szInfoTitle, ARRAYSIZE(data.szInfoTitle), appName);
+    StringCchCopy(data.szInfoTitle, ARRAYSIZE(data.szInfoTitle), appName());
     StringCchCopy(data.szInfo, ARRAYSIZE(data.szInfo), text);
     Shell_NotifyIcon(NIM_MODIFY, &data);
 }
@@ -91,7 +102,7 @@ bool configureStartup(bool enabled) {
     HRESULT status = CoCreateInstance(CLSID_ShellLink, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&link));
     if (FAILED(status)) return false;
     status = link->SetPath(exePath.c_str());
-    if (SUCCEEDED(status)) status = link->SetDescription(L"为窗口标题栏右键菜单添加“置顶”");
+    if (SUCCEEDED(status)) status = link->SetDescription(tr(L"为窗口标题栏右键菜单添加“置顶”", L"Add Always on Top to title bar menus"));
     if (SUCCEEDED(status)) status = link->SetIconLocation(exePath.c_str(), 0);
     IPersistFile* file = nullptr;
     if (SUCCEEDED(status)) status = link->QueryInterface(IID_PPV_ARGS(&file));
@@ -133,6 +144,10 @@ void syncCheck(HMENU m, bool on) {
 HMENU getBar(HWND w) {
     MENUBARINFO b = {sizeof(b)};
     return GetMenuBarInfo(w, OBJID_SYSMENU, 0, &b) ? b.hMenu : nullptr;
+}
+PCWSTR pinLabel() {
+    return hotkey ? tr(L"置顶(&T)\tCtrl+Win+T", L"Always on &Top\tCtrl+Win+T")
+                  : tr(L"置顶(&T)", L"Always on &Top");
 }
 void attach(HWND w) {
     if (!canPin(w) || !(GetWindowLong(w, GWL_STYLE) & WS_SYSMENU)) return;
@@ -183,7 +198,7 @@ void attach(HWND w) {
         int pos = maxPos >= 0 ? maxPos + 1 : closePos;
         if (maxPos < 0 && pos > 0 && (GetMenuState(menu, pos - 1, MF_BYPOSITION) & MF_SEPARATOR)) --pos;
         wchar_t label[52] = {};
-        StringCchCopy(label, ARRAYSIZE(label), hotkey ? L"置顶(&T)\tCtrl+Win+T" : L"置顶(&T)");
+        StringCchCopy(label, ARRAYSIZE(label), pinLabel());
         info.fMask = MIIM_ID | MIIM_DATA | MIIM_STRING | MIIM_STATE;
         info.wID = command;
         info.dwItemData = mark;
@@ -210,7 +225,7 @@ bool setTop(HWND w, bool on) {
 }
 void requestTop(HWND w, bool on) {
     if (!setTop(w, on)) {
-        notify(L"此窗口不允许更改置顶状态，可能有更高的运行权限。");
+        notify(tr(L"此窗口不允许更改置顶状态，可能有更高的运行权限。", L"Cannot change this window. It may be running as administrator."));
         return;
     }
     auto& e = entries.try_emplace(w, w).first->second;
@@ -246,7 +261,7 @@ void confirmRequests() {
         syncCheck(e.menu, on);
     }
     if (!pending) KillTimer(host, checkTimer);
-    if (problem) notify(L"窗口未接受置顶操作。部分应用会自行控制窗口层级。");
+    if (problem) notify(tr(L"窗口未接受置顶操作。部分应用会自行控制窗口层级。", L"This app may control its own window order."));
 }
 bool pinnedByUs(HWND w, const Entry& e) {
     return e.ours && e.owner.matches(w) && (isTop(w) || e.wanted == 1);
@@ -297,7 +312,7 @@ void applyOrder() {
 void showPanel() {
     std::wstring file=exePath.substr(0,exePath.find_last_of(L"\\/")+1)+L"WindowLayers.exe";
     if ((INT_PTR)ShellExecute(host,L"open",file.c_str(),nullptr,nullptr,SW_SHOWNORMAL)<=32)
-        notify(L"无法打开管理面板，请检查程序文件夹中的 WindowLayers.exe。");
+        notify(tr(L"无法打开管理面板，请检查程序文件夹中的 WindowLayers.exe。", L"Cannot open the panel. Check that WindowLayers.exe is installed."));
 }
 // WinEvents are delivered asynchronously. Remember the owner before the popup
 // is destroyed and verify both the command tag and current menu at invocation.
@@ -382,24 +397,57 @@ void addTray() {
     data.uFlags = NIF_ICON | NIF_MESSAGE | NIF_TIP;
     data.uCallbackMessage = trayMessage;
     data.hIcon = trayIcon;
-    StringCchCopy(data.szTip, ARRAYSIZE(data.szTip), hotkey ? L"窗口置顶  ·  Ctrl + Win + T" : appName);
+    StringCchCopy(data.szTip, ARRAYSIZE(data.szTip), hotkey ? tr(L"窗口置顶  ·  Ctrl + Win + T", L"WindowPinMenu  ·  Ctrl + Win + T") : appName());
     if (!Shell_NotifyIcon(NIM_ADD, &data) && !Shell_NotifyIcon(NIM_MODIFY, &data))
         SetTimer(host, laterTimer, 4000, nullptr);
     else KillTimer(host, laterTimer);
 }
-void trayMenu() {
+// The tray process owns the preference. Change only the caption of each
+// existing menu entry so its command ID, check mark and pin order survive.
+bool setLanguage(bool useEnglish) {
+    PCWSTR value = useEnglish ? L"en" : L"zh-CN";
+    if (RegSetKeyValueW(HKEY_CURRENT_USER, preferences, L"Language", REG_SZ, value,
+                        static_cast<DWORD>((wcslen(value)+1)*sizeof(wchar_t))) != ERROR_SUCCESS)
+        return false;
+    if (english == useEnglish) return true;
+    english = useEnglish;
+    SetWindowTextW(host, appName());
+    wchar_t label[52] = {};
+    StringCchCopy(label, ARRAYSIZE(label), pinLabel());
+    MENUITEMINFO info = {sizeof(info)};
+    info.fMask = MIIM_STRING;
+    info.dwTypeData = label;
+    for (const auto& pair : entries) {
+        const Entry& entry = pair.second;
+        if (entry.owner.matches(pair.first) && isOurs(entry.menu) && GetSystemMenu(pair.first, FALSE) == entry.menu)
+            SetMenuItemInfoW(entry.menu, command, FALSE, &info);
+    }
+    addTray();
+    return true;
+}
+HMENU makeTrayMenu() {
     bool any = false;
     for (auto& p : entries) if (pinnedByUs(p.first, p.second)) { any = true; break; }
     HMENU m = CreatePopupMenu();
-    AppendMenu(m, MF_STRING, 6, L"打开窗口管理面板(&O)");
+    AppendMenu(m, MF_STRING, 6, tr(L"打开窗口管理面板(&O)", L"&Open window panel"));
     SetMenuDefaultItem(m,6,FALSE);
-    AppendMenu(m, MF_STRING, 1, L"使用说明(&H)");
-    AppendMenu(m, MF_STRING | (any ? MF_ENABLED : MF_GRAYED), 2, L"取消本工具的全部置顶(&C)");
+    HMENU settings = CreatePopupMenu();
+    AppendMenu(settings, MF_STRING | MF_GRAYED, 0, L"语言 / Language");
+    AppendMenu(settings, MF_STRING, 7, L"简体中文");
+    AppendMenu(settings, MF_STRING, 8, L"English");
+    CheckMenuRadioItem(settings, 7, 8, english ? 8 : 7, MF_BYCOMMAND);
+    AppendMenu(m, MF_POPUP, reinterpret_cast<UINT_PTR>(settings), tr(L"设置(&S)", L"&Settings"));
+    AppendMenu(m, MF_STRING, 1, tr(L"使用说明(&H)", L"&Help"));
+    AppendMenu(m, MF_STRING | (any ? MF_ENABLED : MF_GRAYED), 2, tr(L"取消本工具的全部置顶(&C)", L"&Clear all pins"));
     AppendMenu(m, MF_SEPARATOR, 0, nullptr);
-    AppendMenu(m, MF_STRING | (inStartup() ? MF_CHECKED : 0), 3, L"登录时自动启动(&A)");
-    AppendMenu(m, MF_STRING, 4, L"打开程序所在文件夹(&F)");
+    AppendMenu(m, MF_STRING | (inStartup() ? MF_CHECKED : 0), 3, tr(L"登录时自动启动(&A)", L"Start &at sign-in"));
+    AppendMenu(m, MF_STRING, 4, tr(L"打开程序所在文件夹(&F)", L"Open app &folder"));
     AppendMenu(m, MF_SEPARATOR, 0, nullptr);
-    AppendMenu(m, MF_STRING, 5, L"退出窗口置顶(&X)");
+    AppendMenu(m, MF_STRING, 5, tr(L"退出窗口置顶(&X)", L"E&xit WindowPinMenu"));
+    return m;
+}
+void trayMenu() {
+    HMENU m = makeTrayMenu();
     POINT pt = {};
     GetCursorPos(&pt);
     SetForegroundWindow(host);
@@ -407,17 +455,23 @@ void trayMenu() {
     DestroyMenu(m);
     PostMessage(host, WM_NULL, 0, 0);
     switch (choice) {
+    case 7: case 8:
+        if (!setLanguage(choice == 8)) notify(tr(L"未能保存语言设置。", L"Could not save the language setting."));
+        break;
     case 6: showPanel(); break;
     case 1: {
-        std::wstring msg = L"右键单击窗口标题栏的空白处，选择“置顶”。再选一次即可取消。也可以按 Alt + 空格打开系统菜单。\n\n";
-        msg += hotkey ? L"快捷键 Ctrl + Win + T 可直接切换当前窗口的置顶状态。" : L"快捷键 Ctrl + Win + T 已被占用。";
-        msg += L"\n\n部分应用使用自定义菜单，管理员窗口可能无法操作。退出工具后会取消本工具设置的置顶。";
-        MessageBox(host, msg.c_str(), appName, MB_OK | MB_ICONINFORMATION | MB_SETFOREGROUND);
+        std::wstring msg = tr(L"右键单击窗口标题栏的空白处，选择“置顶”。再选一次即可取消。也可以按 Alt + 空格打开系统菜单。",
+                              L"Right-click a title bar or press Alt + Space. Choose Always on Top to pin a window. Choose it again to unpin.");
+        msg += hotkey ? tr(L"\n\n快捷键 Ctrl + Win + T 可直接切换当前窗口的置顶状态。", L"\n\nPress Ctrl + Win + T to pin or unpin the active window.")
+                      : tr(L"\n\n快捷键 Ctrl + Win + T 已被占用。", L"\n\nCtrl + Win + T is already in use.");
+        msg += tr(L"\n\n部分应用使用自定义菜单，管理员窗口可能无法操作。退出工具后会取消本工具设置的置顶。",
+                  L"\n\nCustom menus and elevated windows may limit these actions. Exiting WindowPinMenu removes its pins.");
+        MessageBox(host, msg.c_str(), appName(), MB_OK | MB_ICONINFORMATION | MB_SETFOREGROUND);
         break;
     }
     case 2: clearPins(false); break;
     case 3:
-        if (!configureStartup(!inStartup())) notify(L"未能更改自动启动。请检查当前用户的启动文件夹。");
+        if (!configureStartup(!inStartup())) notify(tr(L"未能更改自动启动。请检查当前用户的启动文件夹。", L"Could not change startup settings. Check your Startup folder."));
         break;
     case 4:
         ShellExecute(host, L"open", exePath.substr(0, exePath.find_last_of(L"\\/")).c_str(), nullptr, nullptr, SW_SHOWNORMAL);
@@ -448,6 +502,9 @@ LRESULT CALLBACK hostProc(HWND w, UINT msg, WPARAM wp, LPARAM lp) {
         return 0;
     case openPanel: showPanel(); return 0;
     case panelVersion: return 2;
+    case language: // 0 queries, 1 selects Chinese, 2 selects English
+        if (wp>2 || (wp && !setLanguage(wp==2))) return 0;
+        return english ? 2 : 1;
     case changePin: {
         HWND target = reinterpret_cast<HWND>(wp);
         if (!canPin(target) || (lp!=0 && lp!=1)) return 0;
@@ -505,10 +562,11 @@ int WINAPI wWinMain(HINSTANCE module, HINSTANCE, PWSTR arg, int) {
     wc.lpfnWndProc = hostProc; wc.hInstance = instance; wc.lpszClassName = cls;
     wc.hIcon = LoadIcon(instance, MAKEINTRESOURCE(iconId));
     RegisterClass(&wc);
-    host = CreateWindowEx(WS_EX_TOOLWINDOW, cls, appName, WS_POPUP, 0, 0, 0, 0,
+    loadLanguage();
+    host = CreateWindowEx(WS_EX_TOOLWINDOW, cls, appName(), WS_POPUP, 0, 0, 0, 0,
                           nullptr, nullptr, instance, nullptr);
     if (!host || !registerEvents()) {
-        MessageBox(nullptr, L"未能注册系统菜单事件，工具将退出。", appName, MB_ICONERROR);
+        MessageBox(nullptr, tr(L"未能注册系统菜单事件，工具将退出。", L"Could not register system menu events. WindowPinMenu will exit."), appName(), MB_ICONERROR);
         if (host) DestroyWindow(host);
         CoUninitialize();
         CloseHandle(single);
@@ -521,7 +579,7 @@ int WINAPI wWinMain(HINSTANCE module, HINSTANCE, PWSTR arg, int) {
     addTray();
     EnumWindows(discover, 0);
     if (!_wcsicmp(arg,L"/panel")) PostMessage(host,openPanel,0,0);
-    if (!_wcsicmp(arg, L"/autostart") && !configureStartup(true)) notify(L"未能设置自动启动。");
+    if (!_wcsicmp(arg, L"/autostart") && !configureStartup(true)) notify(tr(L"未能设置自动启动。", L"Could not enable start at sign-in."));
     MSG message;
     while (GetMessage(&message, nullptr, 0, 0) > 0) {
         TranslateMessage(&message);

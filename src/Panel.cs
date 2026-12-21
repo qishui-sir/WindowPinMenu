@@ -20,6 +20,12 @@ using System.Windows.Media.Imaging;
 [assembly:AssemblyTitle("窗口置顶管理面板")]
 [assembly:AssemblyVersion("@VERSION@.0")]
 
+internal static class Ui {
+    public static bool English=System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName!="zh";
+    public static string T(string zh,string en){return English?en:zh;}
+    public static string AppName { get { return T("窗口置顶","WindowPinMenu"); } }
+}
+
 internal class PanelUI {
     Window win;
     ScrollViewer view;
@@ -41,11 +47,57 @@ internal class PanelUI {
     static TextBlock Text(string s,double size,Brush fg){
         return new TextBlock{Text=s,FontSize=size,Foreground=fg,VerticalAlignment=VerticalAlignment.Center,TextTrimming=TextTrimming.CharacterEllipsis};
     }
+    void ApplyLanguage(bool english){
+        Ui.English=english;
+        win.Title=Ui.AppName;
+        win.Language=XmlLanguage.GetLanguage(english?"en-US":"zh-CN");
+        win.FontFamily=new FontFamily(english?"Segoe UI, Microsoft YaHei UI":"Microsoft YaHei UI");
+        El<TextBlock>("Heading").Text=Ui.T("窗口排序","Window order");
+        El<TextBlock>("Hint").Text=Ui.T("拖动窗口调整层级，越靠上越靠前","Drag to reorder. The first window stays in front.");
+        El<TextBlock>("PinnedLabel").Text=Ui.T("已置顶","Pinned");
+        El<TextBlock>("NormalLabel").Text=Ui.T("普通窗口","Unpinned");
+        El<TextBlock>("PinHint").Text=Ui.T("拖到这里置顶","Drop here to pin");
+        El<TextBlock>("NormalEmpty").Text=Ui.T("拖到这里取消置顶","Drop here to unpin");
+        var settings=El<Button>("Settings");
+        El<TextBlock>("SettingsLabel").Text=Ui.T("设置","Settings");
+        AutomationProperties.SetName(settings,Ui.T("设置","Settings"));
+        settings.ToolTip="语言 / Language";
+        var refresh=El<Button>("Refresh");
+        refresh.ToolTip=Ui.T("刷新窗口列表 (F5)","Refresh windows (F5)");
+        AutomationProperties.SetName(refresh,Ui.T("刷新窗口列表","Refresh windows"));
+        keep.Content=Ui.T("固定置顶顺序","Lock pin order");
+        keep.ToolTip=Ui.T("切换窗口时，保留本工具置顶的窗口之间的顺序","Keep windows pinned by WindowPinMenu in this order when switching apps.");
+        noteUntil=DateTime.MinValue;
+    }
+    ContextMenu LanguageMenu(){
+        var menu=new ContextMenu{PlacementTarget=El<Button>("Settings"),
+            Placement=System.Windows.Controls.Primitives.PlacementMode.Bottom,
+            MinWidth=166,VerticalOffset=4,FontFamily=win.FontFamily,FontSize=13};
+        menu.Items.Add(new MenuItem{Header="语言 / Language",IsEnabled=false});
+        menu.Items.Add(new Separator());
+        foreach(bool english in new[]{false,true}){
+            bool choice=english;
+            var option=new MenuItem{Header=choice?"English":"简体中文",IsChecked=choice==Ui.English};
+            option.Click+=delegate{
+                if(Desk.Language(choice?2:1)<=0){
+                    Note(Ui.T("无法保存语言设置","Could not save language"),true);
+                    return;
+                }
+                ApplyLanguage(choice);
+                Refresh(true);
+            };
+            menu.Items.Add(option);
+        }
+        return menu;
+    }
     public PanelUI(){
         using(var stream=Assembly.GetExecutingAssembly().GetManifestResourceStream("Panel.xaml"))
             win=(Window)XamlReader.Load(stream);
         view=El<ScrollViewer>("View");top=El<StackPanel>("Pinned");normal=El<StackPanel>("Normal");
         board=El<Grid>("Board");overlay=El<Canvas>("Overlay");status=El<TextBlock>("Status");keep=El<CheckBox>("Lock");
+        int initial=Desk.Language(0);
+        ApplyLanguage(initial>0?initial==2:Ui.English);
+        El<Button>("Settings").Click+=delegate{LanguageMenu().IsOpen=true;};
         win.Height=Math.Min(SystemParameters.WorkArea.Height-26,win.Height);
         win.SourceInitialized+=delegate{Desk.Mark(new WindowInteropHelper(win).Handle);};
         win.Activated+=delegate{win.Topmost=true;};
@@ -55,10 +107,12 @@ internal class PanelUI {
             keep.IsChecked=Desk.Send(4,(IntPtr)2,0)==1;
             Refresh(true);timer.Start();
         };
-        El<Button>("Refresh").Click+=delegate{Refresh(true);Note("已刷新窗口列表",false);};
+        El<Button>("Refresh").Click+=delegate{Refresh(true);Note(Ui.T("已刷新窗口列表","Windows refreshed"),false);};
         keep.Click+=delegate{
             int res=Desk.Send(4,(IntPtr)(keep.IsChecked==true?1:0),0);
-            keep.IsChecked=res==1;Note(res<0?"后台工具未运行":res==1?"已固定置顶顺序":"已恢复自由切换",res<0);
+            keep.IsChecked=res==1;
+            Note(res<0?Ui.T("后台工具未运行","Background app not running"):
+                res==1?Ui.T("已固定置顶顺序","Pin order locked"):Ui.T("已恢复自由切换","Pin order unlocked"),res<0);
         };
         win.PreviewKeyDown+=OnKey;
         win.PreviewMouseMove+=Motion;
@@ -66,7 +120,12 @@ internal class PanelUI {
         win.LostMouseCapture+=delegate{if(source!=null && Mouse.Captured!=win)Cancel();};
         timer.Tick+=delegate{
             if(!Desk.Ready()){win.Close();return;}
-            if(source==null && !busy && win.WindowState!=WindowState.Minimized)Refresh(false);
+            if(source==null && !busy && win.WindowState!=WindowState.Minimized){
+                int lang=Desk.Language(0);
+                bool changed=lang>0 && Ui.English!=(lang==2);
+                if(changed)ApplyLanguage(lang==2);
+                Refresh(changed);
+            }
         };
         edge.Tick+=delegate{
             if(!dragging)return;
@@ -90,7 +149,8 @@ internal class PanelUI {
             if(old!=null)FocusItem(old,false);
         }
         if(DateTime.UtcNow>=noteUntil) {
-            status.Foreground=muted;status.Text="双击切换窗口";status.ToolTip="Alt + ↑ / ↓ 调整顺序，空格键切换置顶";
+            status.Foreground=muted;status.Text=Ui.T("双击切换窗口","Double-click to switch");
+            status.ToolTip=Ui.T("Alt + ↑ / ↓ 调整顺序，空格键切换置顶","Alt + ↑ / ↓ to reorder, Space to pin or unpin");
         }
     }
     void DrawGroup(StackPanel list,bool pinned){
@@ -101,8 +161,8 @@ internal class PanelUI {
         for(int j=0;j<rows.Count;j++)list.Children.Add(Row(rows[j],j));
     }
     Border Row(Item item,int n){
-        Border row=new Border{Tag=item,Height=60,CornerRadius=new CornerRadius(5),Background=Brushes.Transparent,BorderThickness=new Thickness(1),Focusable=true,Cursor=Cursors.Hand,ToolTip=item.Title+"\n拖动排序 · 双击切换 · Alt + ↑ / ↓ 移动"};
-        AutomationProperties.SetName(row,(item.Top?"已置顶":"普通窗口")+(n+1)+"，"+item.Title);
+        Border row=new Border{Tag=item,Height=60,CornerRadius=new CornerRadius(5),Background=Brushes.Transparent,BorderThickness=new Thickness(1),Focusable=true,Cursor=Cursors.Hand,ToolTip=item.Title+Ui.T("\n拖动排序 · 双击切换 · Alt + ↑ / ↓ 移动","\nDrag to reorder · Double-click to switch · Alt + ↑ / ↓ to move")};
+        AutomationProperties.SetName(row,(item.Top?Ui.T("已置顶","Pinned "):Ui.T("普通窗口","Unpinned "))+(n+1)+Ui.T("，",", ")+item.Title);
         var g=new Grid{Margin=new Thickness(8,0,6,0)};
         row.Child=g;
         foreach(int size in new int[]{22,40,0,72})g.ColumnDefinitions.Add(new ColumnDefinition{Width=size==0?new GridLength(1,GridUnitType.Star):new GridLength(size)});
@@ -119,9 +179,9 @@ internal class PanelUI {
         Grid.SetColumn(desc,2);g.Children.Add(desc);
         var title=Text(item.Title,13.5,Color("#162638"));title.FontWeight=FontWeights.DemiBold;
         desc.Children.Add(title);
-        var subtitle=Text((item.Top?"第 "+(n+1)+" 层  ·  ":"")+item.App+(item.Min?"  ·  已最小化":""),12,muted);
+        var subtitle=Text((item.Top?Ui.T("第 "+(n+1)+" 层  ·  ","Layer "+(n+1)+"  ·  "):"")+item.App+(item.Min?Ui.T("  ·  已最小化","  ·  Minimized"):""),12,muted);
         subtitle.Margin=new Thickness(0,3,0,0);desc.Children.Add(subtitle);
-        var btn=new Button{Content=item.Top?"取消置顶":"置顶",FontSize=12,Height=30,Padding=new Thickness(4,0,4,0),Width=item.Top?70:54,
+        var btn=new Button{Content=item.Top?Ui.T("取消置顶","Unpin"):Ui.T("置顶","Pin"),FontSize=12,Height=30,Padding=new Thickness(4,0,4,0),Width=item.Top?70:54,
             HorizontalAlignment=HorizontalAlignment.Right,Foreground=item.Top?muted:blue,
             BorderBrush=item.Top?Color("#DBE3EA"):Color("#C7E2FB"),Background=item.Top?Brushes.White:Color("#F0F7FF")};
         AutomationProperties.SetName(btn,btn.Content+" "+item.Title);
@@ -195,7 +255,8 @@ internal class PanelUI {
         var marker=El<Border>("Marker");marker.Width=Math.Max(0,list.ActualWidth);
         Canvas.SetLeft(marker,list.TranslatePoint(new Point(),board).X);Canvas.SetTop(marker,Math.Max(0,Math.Min(board.ActualHeight-3,line-1)));
         var badge=El<Border>("Badge");
-        El<TextBlock>("DropText").Text=(dropTop?"置顶":"普通")+"  ·  第 "+(index+1)+" 位";
+        El<TextBlock>("DropText").Text=Ui.T((dropTop?"置顶":"普通")+"  ·  第 "+(index+1)+" 位",
+            (dropTop?"Pinned":"Unpinned")+"  ·  #"+(index+1));
         Canvas.SetLeft(badge,Math.Max(2,Math.Min(p.X+13,board.ActualWidth-124)));
         Canvas.SetTop(badge,Math.Max(1,Math.Min(p.Y+15,board.ActualHeight-36)));
     }
@@ -221,24 +282,30 @@ internal class PanelUI {
         string error=null;
         try{
             error=await Desk.Move(item,dest,pos==0?null:peers[pos-1]);
-        }catch{error="窗口状态已变化，请重试";}
+        }catch{error=Ui.T("窗口状态已变化，请重试","Window changed. Try again.");}
         busy=false;
         if(!win.IsLoaded)return;
         Refresh(true);
         int actual=items.Where(i=>i.Top==dest).ToList().FindIndex(i=>i.H==item.H);
-        if(error==null && actual!=pos)error="窗口层级受应用限制";
-        Note(error??(dest?"已置顶 · 第 "+(pos+1)+" 层":item.Top?"已取消置顶":"已调整窗口顺序"),error!=null);
+        if(error==null && actual!=pos)error=Ui.T("窗口层级受应用限制","App controls window order");
+        Note(error??(dest?Ui.T("已置顶 · 第 "+(pos+1)+" 层","Pinned · Layer "+(pos+1)):
+            item.Top?Ui.T("已取消置顶","Unpinned"):Ui.T("已调整窗口顺序","Order updated")),error!=null);
         FocusItem(item,true);
     }
     [STAThread] public static void Main(){
         bool first;
         using(var mutex=new Mutex(true,@"Local\WindowLayers.3CA3E7AF",out first)){
+            if(Desk.Ready() && Desk.Language(0)==0){
+                MessageBox.Show(Ui.T("请从托盘退出旧版窗口置顶，再打开新版管理面板。",
+                    "Exit the older version from the system tray, then reopen WindowPinMenu."),Ui.AppName);
+                return;
+            }
             if(!first){Desk.Reveal();return;}
             if(!Desk.Ready()){
                 string path=System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"WindowPinMenu.exe");
                 if(File.Exists(path))Process.Start(path,"/background");
                 for(int i=0;i<40&&!Desk.Ready();i++)Thread.Sleep(60);
-                if(!Desk.Ready()){MessageBox.Show("未找到配套的窗口置顶后台程序。","窗口置顶");return;}
+                if(!Desk.Ready()){MessageBox.Show(Ui.T("未找到配套的窗口置顶后台程序。","Could not start the WindowPinMenu background app."),Ui.AppName);return;}
             }
             var app=new Application();
             var panel=new PanelUI();

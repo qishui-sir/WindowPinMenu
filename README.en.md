@@ -4,7 +4,7 @@
 
 Keep a chart, video, or reference document in sight while you work in another app. When two pinned windows overlap, drag them into the order you want and lock it. You can scroll the PDF behind a MATLAB plot without covering the plot.
 
-**Windows 10 and 11 (x64)** · [Download WindowPinMenu v2.0.1](https://github.com/qishui-sir/WindowPinMenu/releases/download/v2.0.1/WindowPinMenu-2.0.1-x64.msi) · [All releases](https://github.com/qishui-sir/WindowPinMenu/releases)
+**Windows 10 and 11 (x64)** · [Download WindowPinMenu v2.1.0](https://github.com/qishui-sir/WindowPinMenu/releases/download/v2.1.0/WindowPinMenu-2.1.0-x64.msi) · [All releases](https://github.com/qishui-sir/WindowPinMenu/releases)
 
 ![Pin a window and drag it to the front of the list](docs/images/window-pin-menu-demo.gif)
 
@@ -12,15 +12,29 @@ Keep a chart, video, or reference document in sight while you work in another ap
 
 1. Download and run the MSI. If you have an earlier version, close the panel and exit WindowPinMenu from the system tray before upgrading.
 2. Open **窗口置顶 2.0** on your desktop. The blue pin in the system tray opens the same panel.
-3. Right-click an empty area of a window’s title bar and choose **置顶** (Always on Top). Choose it again to unpin. You can also press <kbd>Ctrl</kbd> + <kbd>Win</kbd> + <kbd>T</kbd>.
+3. Open **Settings** (设置) in the top right of the panel or in the tray menu. Choose **English** or **简体中文**. The app starts in Chinese on Chinese-language Windows systems and in English elsewhere. It remembers your choice.
+4. Right-click an empty area of a window’s title bar and choose **Always on Top**. Choose it again to unpin. You can also press <kbd>Ctrl</kbd> + <kbd>Win</kbd> + <kbd>T</kbd>.
 
-The v2.0.1 interface is in Simplified Chinese. The installer is unsigned. If Windows reports an unknown publisher, verify the download source and [compare the SHA-256 checksum](README.md#从源码构建) before installing.
+The installer is unsigned. If Windows reports an unknown publisher, verify the download source and compare the SHA-256 checksum before installing.
+
+<details>
+<summary>Verify the v2.1.0 MSI</summary>
+
+Run `Get-FileHash .\WindowPinMenu-2.1.0-x64.msi -Algorithm SHA256` in PowerShell. The expected hash is
+
+```text
+2810C0F5D57820588BF4C3DC6DB982BA8FE6010F4A294B04FC549203209D5727
+```
+
+</details>
 
 ## Control the order of pinned windows
 
-Drag an item from **普通窗口** (Unpinned) to **已置顶** (Pinned). The blue line shows where it will land. **The first item is the frontmost window.** Drag an item back to unpin it.
+Drag an item from **Unpinned** to **Pinned**. The blue line shows where it will land. **The first item is the frontmost window.** Drag an item back to unpin it.
 
-Select **固定置顶顺序** (Lock pin order) to keep the relative order of windows pinned by WindowPinMenu. Other apps may manage their own windows independently.
+Select **Lock pin order** to keep the relative order of windows pinned by WindowPinMenu. Other apps may manage their own windows independently.
+
+<img src="docs/images/pin-order.png" width="456" alt="WindowPinMenu with a MATLAB chart pinned above a PDF and Lock pin order selected">
 
 | Action | Shortcut |
 | --- | --- |

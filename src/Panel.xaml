@@ -32,12 +32,20 @@
   <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
   <Grid Margin="20,16,20,8">
    <StackPanel>
-    <TextBlock Text="窗口排序" FontSize="22" FontWeight="Bold"/>
-    <TextBlock Text="拖动窗口调整层级，越靠上越靠前" Foreground="{StaticResource Muted}" Margin="0,4,0,0"/>
+    <TextBlock x:Name="Heading" FontSize="22" FontWeight="Bold" MinHeight="32"/>
+    <TextBlock x:Name="Hint" TextWrapping="Wrap" Foreground="{StaticResource Muted}" Margin="0,4,0,0"/>
    </StackPanel>
-   <Button x:Name="Refresh" VerticalAlignment="Top" HorizontalAlignment="Right" ToolTip="刷新窗口列表 (F5)" AutomationProperties.Name="刷新窗口列表" Width="34" Height="32" Background="White" BorderBrush="#D6DFE8">
-    <TextBlock Style="{StaticResource Glyph}" Text="&#xE72C;"/>
-   </Button>
+   <StackPanel Orientation="Horizontal" VerticalAlignment="Top" HorizontalAlignment="Right">
+    <Button x:Name="Settings" Height="32" Background="White" BorderBrush="#D6DFE8" Margin="0,0,8,0">
+     <StackPanel Orientation="Horizontal">
+      <TextBlock Style="{StaticResource Glyph}" Text="&#xE713;"/>
+      <TextBlock x:Name="SettingsLabel" Margin="6,0,0,0" VerticalAlignment="Center"/>
+     </StackPanel>
+    </Button>
+    <Button x:Name="Refresh" Width="34" Height="32" Background="White" BorderBrush="#D6DFE8">
+     <TextBlock Style="{StaticResource Glyph}" Text="&#xE72C;"/>
+    </Button>
+   </StackPanel>
   </Grid>
   <Grid Grid.Row="1" ClipToBounds="True" x:Name="Board">
    <ScrollViewer x:Name="View" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False" PanningMode="VerticalOnly">
@@ -45,7 +53,7 @@
      <StackPanel x:Name="TopGroup" Background="Transparent">
       <StackPanel Orientation="Horizontal" Height="40" Margin="4,0" TextElement.Foreground="{StaticResource Blue}">
        <TextBlock Style="{StaticResource Glyph}" Text="&#xE718;"/>
-       <TextBlock Style="{StaticResource Header}" Text="已置顶"/>
+       <TextBlock x:Name="PinnedLabel" Style="{StaticResource Header}"/>
        <TextBlock x:Name="TopCount" Style="{StaticResource Count}"/>
       </StackPanel>
       <Grid>
@@ -53,7 +61,7 @@
        <Grid x:Name="TopEmpty" Height="74" Background="#EDF6FF">
         <Rectangle RadiusX="8" RadiusY="8" Stroke="#80B4E6" StrokeThickness="1.3" StrokeDashArray="4,3"/>
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center" TextElement.Foreground="{StaticResource Blue}">
-         <TextBlock Style="{StaticResource Glyph}" Text="&#xE74A;" Margin="0,0,8,0"/><TextBlock Text="拖到这里置顶"/>
+         <TextBlock Style="{StaticResource Glyph}" Text="&#xE74A;" Margin="0,0,8,0"/><TextBlock x:Name="PinHint"/>
         </StackPanel>
        </Grid>
       </Grid>
@@ -61,12 +69,12 @@
      <StackPanel x:Name="NormalGroup" Background="Transparent" Margin="0,8,0,0">
       <StackPanel Orientation="Horizontal" Height="40" Margin="4,0">
        <TextBlock Style="{StaticResource Glyph}" Text="&#xE737;"/>
-       <TextBlock Style="{StaticResource Header}" Text="普通窗口"/>
+       <TextBlock x:Name="NormalLabel" Style="{StaticResource Header}"/>
        <TextBlock x:Name="NormalCount" Style="{StaticResource Count}"/>
       </StackPanel>
       <Grid>
        <Border x:Name="NormalFrame" Style="{StaticResource Group}"><StackPanel x:Name="Normal"/></Border>
-       <TextBlock x:Name="NormalEmpty" Height="62" Text="拖到这里取消置顶" Foreground="{StaticResource Muted}" HorizontalAlignment="Center" Padding="0,20,0,0"/>
+       <TextBlock x:Name="NormalEmpty" Height="62" Foreground="{StaticResource Muted}" HorizontalAlignment="Center" Padding="0,20,0,0"/>
       </Grid>
      </StackPanel>
     </StackPanel>
@@ -80,7 +88,7 @@
   </Grid>
   <Border Grid.Row="2" Background="White" BorderThickness="0,1,0,0" BorderBrush="#DFE5EC" Padding="18,12">
    <DockPanel>
-    <CheckBox x:Name="Lock" Content="固定置顶顺序" VerticalAlignment="Center" ToolTip="切换窗口时，保留本工具置顶的窗口之间的顺序"/>
+    <CheckBox x:Name="Lock" VerticalAlignment="Center"/>
     <TextBlock x:Name="Status" Foreground="{StaticResource Muted}" FontSize="12" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="10,0,0,0" TextAlignment="Right"/>
    </DockPanel>
   </Border>

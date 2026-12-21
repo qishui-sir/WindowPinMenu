@@ -16,7 +16,7 @@ internal class Item {
     public IntPtr H;
     public uint Pid;
     public bool Top, Min;
-    public string Title, App;
+    public string Title, App, ProcessName;
     public ImageSource Icon;
     public bool Valid {get{uint p;return Desk.GetWindowThreadProcessId(H,out p)!=0 && p==Pid && Desk.IsWindowVisible(H);}}
     public bool Same(Item b) {return H==b.H && Pid==b.Pid && Title==b.Title && Top==b.Top && Min==b.Min;}
@@ -66,6 +66,8 @@ internal static class Desk {
         return (int)answer;
     }
     public static bool Ready(){return Send(6,IntPtr.Zero,0)==2;}
+    // The tray process saves the selection and updates live title bar menus.
+    public static int Language(int choice){return Send(7,(IntPtr)choice,0);}
     public static bool Top(IntPtr w){return (GetWindowLongW(w,-20)&8)!=0;}
     static ImageSource GetIcon(IntPtr w) {
         IntPtr icon;
@@ -92,38 +94,39 @@ internal static class Desk {
             if(c=="Progman" || c=="WorkerW" || c=="Shell_TrayWnd" || c=="Shell_SecondaryTrayWnd" ||
                c=="Windows.UI.Core.CoreWindow" || c=="#32768" || c.StartsWith("OpenAI.Skydive.Taskbar."))return true;
             var old=prior.FirstOrDefault(x=>x.H==w && x.Pid==p);
-            string app=old==null?"":old.App;
+            string app=old==null?"":old.ProcessName;
             if(old==null)try{using(var proc=Process.GetProcessById((int)p))app=proc.ProcessName;}catch{app=c;}
+            string processName=app;
             switch(app.ToLowerInvariant()){
                 case "winword":app="Microsoft Word";break;
                 case "powerpnt":app="PowerPoint";break;
                 case "msedge":app="Microsoft Edge";break;
-                case "explorer":app="文件资源管理器";break;
+                case "explorer":app=Ui.T("文件资源管理器","File Explorer");break;
                 case "chrome":app="Google Chrome";break;
-                case "applicationframehost":app="Windows 应用";break;
+                case "applicationframehost":app=Ui.T("Windows 应用","Windows app");break;
                 case "controlcenterdaemon":if(GetWindow(w,4)!=IntPtr.Zero || IsIconic(w))return true;break;
             }
-            list.Add(new Item{H=w,Pid=p,Top=(ex&8)!=0,Min=IsIconic(w),Title=title,App=app,Icon=old==null?GetIcon(w):old.Icon});
+            list.Add(new Item{H=w,Pid=p,Top=(ex&8)!=0,Min=IsIconic(w),Title=title,App=app,ProcessName=processName,Icon=old==null?GetIcon(w):old.Icon});
             return true;
         },IntPtr.Zero);
         return list;
     }
     public static async Task<string> Move(Item row, bool dest, Item prev) {
-        if(!row.Valid)return "窗口已关闭";
-        if(!Ready())return "请重新启动窗口置顶";
+        if(!row.Valid)return Ui.T("窗口已关闭","Window closed");
+        if(!Ready())return Ui.T("请重新启动窗口置顶","Restart WindowPinMenu");
         if(Top(row.H)!=dest){
-            if(Send(3,row.H,dest?1:0)!=1)return "此窗口无法更改置顶状态";
+            if(Send(3,row.H,dest?1:0)!=1)return Ui.T("此窗口无法更改置顶状态","Cannot change pin state");
             for(int i=0; i<24 && row.Valid && Top(row.H)!=dest;i++)await Task.Delay(40);
-            if(!row.Valid || Top(row.H)!=dest)return "应用未接受置顶操作";
+            if(!row.Valid || Top(row.H)!=dest)return Ui.T("应用未接受置顶操作","App rejected the change");
         }
-        if(!row.Valid)return "窗口已关闭";
-        if(prev!=null && (!prev.Valid || Top(prev.H)!=dest))return "目标顺序变化，请重试";
+        if(!row.Valid)return Ui.T("窗口已关闭","Window closed");
+        if(prev!=null && (!prev.Valid || Top(prev.H)!=dest))return Ui.T("目标顺序变化，请重试","Order changed. Try again.");
         IntPtr after=prev!=null?prev.H:IntPtr.Zero;
         if(Panel!=IntPtr.Zero && Top(Panel)){
             SetWindowPos(Panel,IntPtr.Zero,0,0,0,0,0x213);
             if(prev==null && dest)after=Panel;
         }
-        if(!SetWindowPos(row.H,after,0,0,0,0,flags))return "应用不允许更改层级";
+        if(!SetWindowPos(row.H,after,0,0,0,0,flags))return Ui.T("应用不允许更改层级","App blocked reordering");
         await Task.Delay(130);
         Send(5,IntPtr.Zero,0);
         return null;
