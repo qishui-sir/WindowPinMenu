@@ -4,26 +4,28 @@
 
 Keep a chart, video, or reference document in sight while you work in another app. When two pinned windows overlap, drag them into the order you want and lock it. You can scroll the PDF behind a MATLAB plot without covering the plot.
 
-**Windows 10 and 11 (x64)** · [Download WindowPinMenu v2.1.0](https://github.com/qishui-sir/WindowPinMenu/releases/download/v2.1.0/WindowPinMenu-2.1.0-x64.msi) · [All releases](https://github.com/qishui-sir/WindowPinMenu/releases)
+**Windows 10 and 11 (x64)** · [Download WindowPinMenu v2.1.1](https://github.com/qishui-sir/WindowPinMenu/releases/download/v2.1.1/WindowPinMenu-2.1.1-x64.msi) · [All releases](https://github.com/qishui-sir/WindowPinMenu/releases)
 
 ![Pin a window and drag it to the front of the list](docs/images/window-pin-menu-demo.gif)
 
 ## Get started
 
 1. Download and run the MSI. If you have an earlier version, close the panel and exit WindowPinMenu from the system tray before upgrading.
-2. Open **窗口置顶 2.0** on your desktop. The blue pin in the system tray opens the same panel.
+2. Open **WinPinMenu** on your desktop. The blue pin in the system tray opens the same panel.
 3. Open **Settings** (设置) in the top right of the panel or in the tray menu. Choose **English** or **简体中文**. The app starts in Chinese on Chinese-language Windows systems and in English elsewhere. It remembers your choice.
 4. Right-click an empty area of a window’s title bar and choose **Always on Top**. Choose it again to unpin. You can also press <kbd>Ctrl</kbd> + <kbd>Win</kbd> + <kbd>T</kbd>.
+
+Upgrading from v2.0.x or v2.1.0 replaces the **窗口置顶 2.0** desktop shortcut with **WinPinMenu** and keeps your startup preference.
 
 The installer is unsigned. If Windows reports an unknown publisher, verify the download source and compare the SHA-256 checksum before installing.
 
 <details>
-<summary>Verify the v2.1.0 MSI</summary>
+<summary>Verify the v2.1.1 MSI</summary>
 
-Run `Get-FileHash .\WindowPinMenu-2.1.0-x64.msi -Algorithm SHA256` in PowerShell. The expected hash is
+Run `Get-FileHash .\WindowPinMenu-2.1.1-x64.msi -Algorithm SHA256` in PowerShell. The expected hash is
 
 ```text
-2810C0F5D57820588BF4C3DC6DB982BA8FE6010F4A294B04FC549203209D5727
+7C8516A399C451F3634753454142F0FFE0E834A35C33DD8214A1356DAEF1E04C
 ```
 
 </details>

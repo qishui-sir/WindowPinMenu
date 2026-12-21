@@ -1,6 +1,11 @@
 # 更新日志
 
-## 2.1.0
+## [2.1.1](https://github.com/qishui-sir/WindowPinMenu/releases/tag/v2.1.1)
+
+- 桌面快捷方式改为 **WinPinMenu**。从 v2.0.x 或 v2.1.0 升级时，安装程序会替换旧图标并保留登录自启设置。误删图标后，重新运行同版本 MSI 即可恢复。
+- The desktop shortcut is now **WinPinMenu**. Upgrading from v2.0.x or v2.1.0 replaces the old shortcut and preserves your startup preference. Run the same MSI again to restore a missing shortcut.
+
+## 2.1.0（本地预览版，已包含在 v2.1.1 中）
 
 - 管理面板和托盘菜单新增「设置」，可随时切换简体中文和英文。界面、标题栏置顶菜单、帮助和通知同步更新，选择会保存在当前 Windows 用户下。
 - Choose Simplified Chinese or English from Settings in the panel or system tray. WindowPinMenu remembers your choice without changing the pin order.

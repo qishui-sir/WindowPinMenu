@@ -6,9 +6,9 @@
 
 **Pin windows and choose which one stays in front.** WindowPinMenu adds an Always on Top option to the Windows title bar menu. Drag pinned windows into order and lock that order to keep a chart above a PDF, even while you scroll through the document.
 
-**v2.1.0** · Windows 10 / 11 (x64) · 简体中文 / English
+**v2.1.1** · Windows 10 / 11 (x64) · 简体中文 / English
 
-[下载 / Download Windows x64 MSI](https://github.com/qishui-sir/WindowPinMenu/releases/download/v2.1.0/WindowPinMenu-2.1.0-x64.msi) · [Releases](https://github.com/qishui-sir/WindowPinMenu/releases/latest) · [更新日志](CHANGELOG.md) · [参与开发](CONTRIBUTING.md)
+[下载 / Download Windows x64 MSI](https://github.com/qishui-sir/WindowPinMenu/releases/download/v2.1.1/WindowPinMenu-2.1.1-x64.msi) · [Releases](https://github.com/qishui-sir/WindowPinMenu/releases/latest) · [更新日志](CHANGELOG.md) · [参与开发](CONTRIBUTING.md)
 
 **切换语言** · 在管理面板右上角点击 **设置**，或右键单击托盘图钉并打开 **设置**，选择 **简体中文** 或 **English**。首次运行跟随 Windows 显示语言，非中文系统默认使用英文。手动切换后会自动保存，无需重启。
 
@@ -29,13 +29,13 @@
 ## 快速开始
 
 1. 从上方链接下载 MSI 安装包，或在 Releases 页面的 Assets 中选择以 .msi 结尾的文件。
-2. 双击 `WindowPinMenu-2.1.0-x64.msi` 完成安装。
-3. 双击桌面的 **窗口置顶 2.0** 打开管理面板。
+2. 双击 `WindowPinMenu-2.1.1-x64.msi` 完成安装。
+3. 双击桌面的 **WinPinMenu** 打开管理面板。
 4. 在「普通窗口」里找到目标窗口，拖到「已置顶」。再切换到其他应用，检查小窗口是否仍在前面。
 
 安装包包含管理面板和后台程序，无需安装旧版或开发工具。
 
-**从 v2.0.x 升级**时，请先关闭面板并从托盘退出程序，然后直接双击新版 MSI，无需卸载旧版。桌面快捷方式沿用「窗口置顶 2.0」这个名称，登录自启设置保持不变。
+**从 v2.0.x 或 v2.1.0 升级**时，请先关闭面板并从托盘退出程序，然后直接双击新版 MSI，无需卸载旧版。桌面快捷方式由「窗口置顶 2.0」改为 **WinPinMenu**，登录自启设置保持不变。
 
 > [!NOTE]
 > 当前版本未进行代码签名。如果 Windows 提示“未知发布者”，请先核实安装包的来源。受管理的设备请遵循所在组织的软件安装要求。
@@ -79,7 +79,7 @@
 
 **桌面快捷方式误删了怎么办？**
 
-再次双击 `WindowPinMenu-2.1.0-x64.msi` 即可。安装程序会补回缺失的桌面快捷方式、安装路径配置和程序文件。已有的同名快捷方式会保留。如果你把快捷方式改了名或移到了其他文件夹，安装程序会在桌面补回默认名称的图标。
+再次双击 `WindowPinMenu-2.1.1-x64.msi` 即可。安装程序会补回缺失的桌面快捷方式、安装路径配置和程序文件。已有的同名快捷方式会保留。如果你把快捷方式改了名或移到了其他文件夹，安装程序会在桌面补回默认名称的图标。
 
 **右键菜单里没有“置顶”怎么办？**
 
@@ -110,18 +110,18 @@ python build.py
 安装包生成在 `dist/` 目录。详见[构建说明与贡献指南](CONTRIBUTING.md)。
 
 <details>
-<summary>校验 v2.1.0 发布的 MSI 文件</summary>
+<summary>校验 v2.1.1 发布的 MSI 文件</summary>
 
 在下载目录打开 PowerShell，运行以下命令。
 
 ```powershell
-Get-FileHash -Algorithm SHA256 -LiteralPath '.\WindowPinMenu-2.1.0-x64.msi'
+Get-FileHash -Algorithm SHA256 -LiteralPath '.\WindowPinMenu-2.1.1-x64.msi'
 ```
 
 发布文件的 SHA-256 值为
 
 ```text
-2810C0F5D57820588BF4C3DC6DB982BA8FE6010F4A294B04FC549203209D5727
+7C8516A399C451F3634753454142F0FFE0E834A35C33DD8214A1356DAEF1E04C
 ```
 
 自行编译的文件会因编译时间和安装包标识不同而产生不同的校验值。

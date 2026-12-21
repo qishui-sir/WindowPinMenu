@@ -39,11 +39,12 @@ check(msi.MsiDatabaseImportW(db,str(root),"cp.idt"),'codepage')
 tab('Property','Property Value','s72 l0','Property',[
 ('ProductName','窗口置顶'),('ProductCode',product),('ProductVersion','@VERSION@'),('UpgradeCode',guid('upgrade')),
 ('Manufacturer','WindowPinMenu'),('ProductLanguage',2052),('INSTALLLEVEL',1),('LIMITUI',1),('ARPNOMODIFY',1),
-('SecureCustomProperties','OLDERPRODUCTS;NEWERPRODUCTS'),
+('SecureCustomProperties','OLDERPRODUCTS;NEWERPRODUCTS;LEGACYLINKS'),
 ('ARPCOMMENTS','在标题栏菜单或窗口管理面板中置顶和排列窗口。'),('ARPPRODUCTICON','PinIcon.ico')])
 tab('Upgrade','UpgradeCode VersionMin VersionMax Language Attributes Remove ActionProperty',
     's38 S20 S20 S255 i4 S255 s72','UpgradeCode VersionMin VersionMax Language Attributes',[
     (guid('upgrade'),'','@VERSION@','',0,'','OLDERPRODUCTS'),
+    (guid('upgrade'),'','2.1.1','',2,'','LEGACYLINKS'),
     (guid('upgrade'),'@VERSION@','','',2,'','NEWERPRODUCTS')])
 tab('LaunchCondition','Condition Description','s255 l255','Condition',[
     ('Installed OR (VersionNT64 AND WindowsBuild >= 9600)','请在 64 位 Windows 10 或 Windows 11 上安装。'),
@@ -61,19 +62,23 @@ tab('File','File Component_ FileName FileSize Version Language Attributes Sequen
 ('HostFile','Host','PINHOST.EXE|WindowPinMenu.exe',Path(files[0]).stat().st_size,'@VERSION@.0','2052',512,1),
 ('UiFile','UI','PINPANEL.EXE|WindowLayers.exe',Path(files[1]).stat().st_size,'@VERSION@.0','',512,2)])
 reg_key = r'Software\WindowPinMenu\2.0'
-link_name = '窗口置顶 2.0'
+desktop_name = 'WinPinMenu'
+# The tray app still owns the original startup shortcut independently.
+startup_name = '窗口置顶 2.0 - WindowPinMenu.lnk'
 tab('Registry','Registry Root Key Name Value Component_','s72 i2 l255 L255 L0 s72','Registry',[
 ('UserReg',1,reg_key,'InstallLocation','[INSTALLDIR]','Links')])
 tab('Media','DiskId LastSequence DiskPrompt Cabinet VolumeLabel Source','i2 i4 L64 S255 S32 S72','DiskId',[(1,2,'','#payload.cab','','')])
 tab('Shortcut','Shortcut Directory_ Name Component_ Target Arguments Description Hotkey Icon_ IconIndex ShowCmd WkDir',
 's72 s72 l128 s72 s72 S255 L255 I2 S72 I2 I2 S72','Shortcut',[
-('DesktopLink','DesktopFolder','WINPIN2|'+link_name,'Links','[#UiFile]','','打开窗口管理面板','','PinIcon.ico',0,1,'INSTALLDIR')])
+('DesktopLink','DesktopFolder','WINPIN|'+desktop_name,'Links','[#UiFile]','','打开窗口管理面板','','PinIcon.ico',0,1,'INSTALLDIR')])
 tab('RemoveFile','FileKey Component_ FileName DirProperty InstallMode','s72 s72 L255 s72 i2','FileKey',[
-('StartupLink','Links','WPINLOG.LNK|'+link_name+' - WindowPinMenu.lnk','StartupFolder',2),
+('LegacyDesktopLink','Links','WINPIN2.LNK|窗口置顶 2.0.lnk','LegacyDesktopDir',1),
+('StartupLink','Links','WPINLOG.LNK|'+startup_name,'StartupFolder',2),
 ('RemoveDir','Host','','INSTALLDIR',2)])
 # A plain second /i has no feature selection. Request repair before costing,
 # leaving explicit maintenance, upgrades and uninstalls alone.
 tab('CustomAction','Action Type Source Target','s72 i2 S72 L255','Action',[
+    ('LocateLegacyDesktop',51,'LegacyDesktopDir','[DesktopFolder]'),
     ('RepairMode',51,'REINSTALLMODE','pus'),
     ('RepairInstalled',51,'REINSTALL','ALL')])
 tab('AppSearch','Property Signature_','s72 s72','Property Signature_',[
@@ -83,12 +88,14 @@ tab('RegLocator','Signature_ Root Key Name Type','s72 i2 s255 S255 I2','Signatur
     ('LocationValue',1,reg_key,'InstallLocation',18)])
 tab('Signature','Signature FileName MinVersion MaxVersion MinSize MaxSize MinDate MaxDate Languages',
     's72 s255 S20 S20 I4 I4 I4 I4 S255','Signature',[
-    ('PanelShortcut',link_name+'.lnk','','',1,'','','','')])
+    ('PanelShortcut',desktop_name+'.lnk','','',1,'','','','')])
 tab('DrLocator','Signature_ Parent Path Depth','s72 S72 L255 I2','Signature_',[
     ('PanelShortcut','','[DesktopFolder]',0)])
 repeat_install = ('Installed AND ACTION="INSTALL" AND NOT (REMOVE OR REINSTALL OR ADDLOCAL '
                   'OR ADDSOURCE OR ADDDEFAULT OR ADVERTISE OR UPGRADINGPRODUCTCODE OR PATCH)')
 conditions = {
+    # Only migrations from a version with the old name can remove that file.
+    'LocateLegacyDesktop': 'LEGACYLINKS AND OLDERPRODUCTS AND NOT Installed',
     'AppSearch': repeat_install,
     'RepairMode': repeat_install + ' AND NOT REINSTALLMODE',
     'RepairInstalled': repeat_install,
@@ -105,6 +112,7 @@ RepairInstalled 700
 CostInitialize 800
 FileCost 900
 CostFinalize 1000
+LocateLegacyDesktop 1100
 InstallValidate 1400
 InstallInitialize 1500
 ProcessComponents 1600
