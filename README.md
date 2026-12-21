@@ -6,6 +6,12 @@
 
 [下载 Windows x64 安装包](https://github.com/qishui-sir/WindowPinMenu/releases/download/v2.0.1/WindowPinMenu-2.0.1-x64.msi) · [最新版本](https://github.com/qishui-sir/WindowPinMenu/releases/latest) · [更新日志](CHANGELOG.md) · [参与开发](CONTRIBUTING.md)
 
+## English overview
+
+WindowPinMenu keeps Windows windows on top. Pin from the title-bar menu or with Ctrl + Win + T, and drag to reorder pinned windows in the management panel.
+
+Windows 10/11 (x64); Chinese interface. Download the MSI from the latest release: https://github.com/qishui-sir/WindowPinMenu/releases/latest. Install it, then open the management panel from the desktop shortcut. The current installer is unsigned; verify its source if Windows shows an unknown publisher warning.
+
 ## 操作界面
 
 想让 MATLAB 图窗始终显示在 PDF 上方？先把 PDF 阅读器置顶，再把 MATLAB 图窗从「普通窗口」拖到「已置顶」列表的第一位。看到蓝线后松开鼠标，勾选「固定置顶顺序」。
